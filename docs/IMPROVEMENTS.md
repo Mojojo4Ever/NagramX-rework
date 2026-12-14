@@ -86,7 +86,7 @@ Status key: ✅ fixed · 📝 documented, not changed · ⏸ needs a decision
 |---|---|---|
 | D1 | There were no tests at all, and `NATIVE_TARGET=SKIP` disabled every `*test*` task. | ✅ JUnit 4 setup, 13 JVM tests, run in `pr.yml`. |
 | D2 | **Bug:** `PersianDate.isLeap()` missed the year-12 leap year of the 33-year cycle (1387, 1420, …). `toJalali`/`toGregorian` carried hard-coded patches for 1989 and every 4th year from 2029. Against the reference algorithm, 1990–2040 had 82 wrong `toJalali` days (early 2009, and 20 Mar 2029/2033/2037 shown in the previous year) and 654 wrong `toGregorian` days. | ✅ Rewritten with the standard Julian-Day-Number conversion (jalaali-js). 4 of 5 new tests fail on the old code. |
-| D3 | No Room migration test for schema 21→26. Exported schemas exist in `TMessagesProj/schemas/`. | 📝 Needs an instrumented test on an emulator (`MigrationTestHelper`). |
+| D3 | No Room migration test for schema 21→26. Exported schemas exist in `TMessagesProj/schemas/`. | ✅ Instrumented `AyuMigrationsTest`: builds databases from `21.json`…`25.json`, upgrades them through Room with the app's migrations (now in `AyuMigrations`), and checks the result against `26.json` and that saved messages survive. Room's `room-testing` helper is not used: it needs kotlinx-serialization 1.8 and the app pins 1.7.3. |
 
 ## 4. Needs a decision (not changed: would change behaviour)
 
@@ -116,4 +116,5 @@ Dependabot (added in PR #1) opens weekly PRs for Gradle and actions. Treat them 
 | Full `NATIVE_TARGET=arm64-v8a gradlew TMessagesProj:assembleDebug` (A + B + C, no secrets) | BUILD SUCCESSFUL in 23m 41s; 71 MB APK with `libtmessages.49.so`; signed `CN=Android Debug` |
 | `gradlew TMessagesProj:testDebugUnitTest` on merged `dev` | 13 tests, 0 failures |
 | `pr.yml` on PRs #1–#4 | all passed |
+| `AyuMigrationsTest` on emulator (API 34 x86_64, arm64 APK) via `am instrument` | 3 tests OK; with the 24→25 `EditedMessage.forwards` column removed on purpose, 2 of 3 fail ("Migration didn't properly handle: EditedMessage") |
 | Emulator smoke test (translation, transcription, deleted messages, backup/restore) | not done yet |
