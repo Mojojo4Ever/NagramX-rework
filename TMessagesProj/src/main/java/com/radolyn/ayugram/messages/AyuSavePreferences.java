@@ -100,7 +100,8 @@ public class AyuSavePreferences {
                 });
                 try {
                     countDownLatch.await();
-                } catch (Exception ignored) {
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                 }
                 if (user[0] != null) {
                     return !user[0].bot || NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool();

@@ -97,7 +97,9 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
     private Bitmap systemEmojiPreview;
     private static boolean loadSystemEmojiFailed = false;
     private boolean loadingPack = false;
-    private String pendingDeleteEmojiPackId;
+    // Written by the delete thread and polled by cancelableDelete's wait thread: must be volatile
+    // so the waiting thread is guaranteed to see the reset to null.
+    private volatile String pendingDeleteEmojiPackId;
     private Bulletin emojiPackBulletin;
 
     static {
