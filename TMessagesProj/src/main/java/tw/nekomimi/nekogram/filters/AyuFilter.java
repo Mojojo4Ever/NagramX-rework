@@ -569,7 +569,8 @@ public class AyuFilter {
                         }
                     }
                 }
-            } catch (Exception ignore) {
+            } catch (Exception e) {
+                FileLog.e("AyuFilter: could not parse custom filtered users", e);
             }
             customFilteredUsers = ids;
             customFilteredUsersData = data;

@@ -20,6 +20,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.PushListenerController;
 import org.telegram.messenger.R;
@@ -192,7 +193,8 @@ public final class SettingsBackupHelper {
         try {
             configTypes.putAll(NekoConfig.getConfigTypes());
             configTypes.putAll(NaConfig.INSTANCE.getConfigTypes());
-        } catch (Throwable ignore) {
+        } catch (Throwable e) {
+            FileLog.e("importSettings: could not read config types", e);
         }
         String[] preservePrefixes = {
                 AyuGhostPreferences.ghostReadExclusionPrefix,
