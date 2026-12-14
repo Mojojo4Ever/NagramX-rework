@@ -8,7 +8,6 @@ import org.telegram.messenger.FileLog;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -304,25 +303,7 @@ public class PersianDate {
      * @return true or false
      */
     public boolean isLeap(int year) {
-        double referenceYear = 1375;
-        double startYear = 1375;
-        double yearRes = year - referenceYear;
-        if (yearRes > 0) {
-            if (yearRes >= 33) {
-                double numb = yearRes / 33;
-                startYear = referenceYear + Math.floor(numb) * 33;
-            }
-        } else {
-            if (yearRes >= -33) {
-                startYear = referenceYear - 33;
-            } else {
-                double numb = Math.abs(yearRes / 33);
-                startYear = referenceYear - (Math.floor(numb) + 1) * 33;
-            }
-        }
-        double[] leapYears = {startYear, startYear + 4, startYear + 8, startYear + 16, startYear + 20,
-                startYear + 24, startYear + 28, startYear + 33};
-        return (Arrays.binarySearch(leapYears, year)) >= 0;
+        return jalCal(year)[0] == 0;
     }
 
     /**
@@ -334,35 +315,7 @@ public class PersianDate {
      * @return a int[year][month][day] in jalali date
      */
     public int[] toJalali(int year, int month, int day) {
-        int hshDay = 1;
-        int hshMonth = 1;
-        int hshElapsed;
-        int hshYear = year - 621;
-        boolean grgLeap = this.grgIsLeap(year);
-        boolean hshLeap = this.isLeap(hshYear - 1);
-        int grgElapsed = grgSumOfDays[(grgLeap ? 1 : 0)][month - 1] + day;
-        int XmasToNorooz = (hshLeap && grgLeap) ? 80 : 79;
-        if (grgElapsed <= XmasToNorooz) {
-            hshElapsed = grgElapsed + 286;
-            hshYear--;
-            if (hshLeap && !grgLeap) {
-                hshElapsed++;
-            }
-        } else {
-            hshElapsed = grgElapsed - XmasToNorooz;
-            hshLeap = this.isLeap(hshYear);
-        }
-        if (year >= 2029 && (year - 2029) % 4 == 0) {
-            hshElapsed++;
-        }
-        for (int i = 1; i <= 12; i++) {
-            if (hshSumOfDays[(hshLeap ? 1 : 0)][i] >= hshElapsed) {
-                hshMonth = i;
-                hshDay = hshElapsed - hshSumOfDays[(hshLeap ? 1 : 0)][i - 1];
-                break;
-            }
-        }
-        return new int[]{hshYear, hshMonth, hshDay};
+        return jdnToJalali(gregorianToJdn(year, month, day));
     }
 
     /**
@@ -374,37 +327,98 @@ public class PersianDate {
      * @return int[year][month][day]
      */
     public int[] toGregorian(int year, int month, int day) {
-        int grgYear = year + 621;
-        int grgDay = 0;
-        int grgMonth = 0;
-        int grgElapsed;
+        return jdnToGregorian(jalaliToJdn(year, month, day));
+    }
 
-        boolean hshLeap = this.isLeap(year);
-        boolean grgLeap = this.grgIsLeap(grgYear);
+    // ---- Calendar arithmetic -------------------------------------------------------------
+    // Standard Jalali <-> Gregorian conversion via Julian Day Numbers (Borkowski's algorithm,
+    // as used by jalaali-js). Valid for Jalali years -61..3177. Replaces the earlier
+    // table-based code, which mis-handled 33-year-cycle leap years (e.g. 1387, 1420) and
+    // relied on hard-coded patches for 1989 and every 4th year from 2029.
 
-        int hshElapsed = hshSumOfDays[hshLeap ? 1 : 0][month - 1] + day;
+    private static final int[] JALALI_BREAKS = {-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181,
+            1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178};
 
-        if (month > 10 || (month == 10 && hshElapsed > 286 + (grgLeap ? 1 : 0))) {
-            grgElapsed = hshElapsed - (286 + (grgLeap ? 1 : 0));
-            grgLeap = grgIsLeap(++grgYear);
-        } else {
-            hshLeap = this.isLeap(year - 1);
-            grgElapsed = hshElapsed + 79 + (hshLeap ? 1 : 0) - (grgIsLeap(grgYear - 1) ? 1 : 0);
-        }
-        if (grgYear >= 2030 && (grgYear - 2030) % 4 == 0) {
-            grgElapsed--;
-        }
-        if (grgYear == 1989) {
-            grgElapsed++;
-        }
-        for (int i = 1; i <= 12; i++) {
-            if (grgSumOfDays[grgLeap ? 1 : 0][i] >= grgElapsed) {
-                grgMonth = i;
-                grgDay = grgElapsed - grgSumOfDays[grgLeap ? 1 : 0][i - 1];
+    /** Truncating modulo, matching the reference implementation. */
+    private static int mod(int a, int b) {
+        return a - (a / b) * b;
+    }
+
+    /**
+     * @return {leap, gregorianYear, march}: leap == 0 for a leap year (0..4 = years since the
+     * last leap year), and the March day of the Gregorian year on which 1 Farvardin falls.
+     */
+    private static int[] jalCal(int jy) {
+        int gy = jy + 621;
+        int leapJ = -14;
+        int jp = JALALI_BREAKS[0];
+        int jump = 0;
+        for (int i = 1; i < JALALI_BREAKS.length; i++) {
+            int jm = JALALI_BREAKS[i];
+            jump = jm - jp;
+            if (jy < jm) {
                 break;
             }
+            leapJ = leapJ + (jump / 33) * 8 + mod(jump, 33) / 4;
+            jp = jm;
         }
-        return new int[]{grgYear, grgMonth, grgDay};
+        int n = jy - jp;
+        leapJ = leapJ + (n / 33) * 8 + (mod(n, 33) + 3) / 4;
+        if (mod(jump, 33) == 4 && jump - n == 4) {
+            leapJ += 1;
+        }
+        int leapG = gy / 4 - ((gy / 100 + 1) * 3) / 4 - 150;
+        int march = 20 + leapJ - leapG;
+        if (jump - n < 6) {
+            n = n - jump + ((jump + 4) / 33) * 33;
+        }
+        int leap = mod(mod(n + 1, 33) - 1, 4);
+        if (leap == -1) {
+            leap = 4;
+        }
+        return new int[]{leap, gy, march};
+    }
+
+    private static int gregorianToJdn(int gy, int gm, int gd) {
+        int d = ((gy + (gm - 8) / 6 + 100100) * 1461) / 4
+                + (153 * mod(gm + 9, 12) + 2) / 5
+                + gd - 34840408;
+        return d - (((gy + 100100 + (gm - 8) / 6) / 100) * 3) / 4 + 752;
+    }
+
+    private static int[] jdnToGregorian(int jdn) {
+        int j = 4 * jdn + 139361631;
+        j = j + (((4 * jdn + 183187720) / 146097) * 3 / 4) * 4 - 3908;
+        int i = (mod(j, 1461) / 4) * 5 + 308;
+        int gd = mod(i, 153) / 5 + 1;
+        int gm = mod(i / 153, 12) + 1;
+        int gy = j / 1461 - 100100 + (8 - gm) / 6;
+        return new int[]{gy, gm, gd};
+    }
+
+    private static int jalaliToJdn(int jy, int jm, int jd) {
+        int[] r = jalCal(jy);
+        return gregorianToJdn(r[1], 3, r[2]) + (jm - 1) * 31 - (jm / 7) * (jm - 7) + jd - 1;
+    }
+
+    private static int[] jdnToJalali(int jdn) {
+        int gy = jdnToGregorian(jdn)[0];
+        int jy = gy - 621;
+        int[] r = jalCal(jy);
+        int k = jdn - gregorianToJdn(gy, 3, r[2]);
+        if (k >= 0) {
+            if (k <= 185) {
+                return new int[]{jy, 1 + k / 31, mod(k, 31) + 1};
+            }
+            k -= 186;
+        } else {
+            jy -= 1;
+            k += 179;
+            if (r[0] == 1) {
+                k += 1;
+            }
+        }
+        return new int[]{jy, 7 + k / 30, mod(k, 30) + 1};
     }
 
     /**
