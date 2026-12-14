@@ -10,8 +10,9 @@ from pyrogram.types import InputMediaDocument, LinkPreviewOptions
 api_id = os.environ.get("APP_ID")
 api_hash = os.environ.get("APP_HASH")
 artifacts_path = Path("artifacts")
-test_version = argv[3] == "test" if len(argv) > 2 else None
-metadata_chat_id = argv[4] if len(argv) > 3 else None
+# argv: [1] bot token, [2] chat id, [3] "test" | "release" (optional), [4] metadata chat id (optional)
+test_version = len(argv) > 3 and argv[3] == "test"
+metadata_chat_id = argv[4] if len(argv) > 4 else None
 
 def find_apk(abi: str) -> Path | None:
     return next((apk for apk in artifacts_path.rglob("*.apk") if abi in apk.name), None)
@@ -19,7 +20,9 @@ def find_apk(abi: str) -> Path | None:
 def get_commit_info():
     commit_id_raw = os.environ.get("COMMIT_ID") or "unknown"
     commit_id = commit_id_raw[:7]
-    commit_url = os.environ.get("COMMIT_URL") or "https://github.com/risin42/NagramX/commits"
+    repo = os.environ.get("GITHUB_REPOSITORY") or "Mojojo4Ever/NagramX-rework"
+    server = os.environ.get("GITHUB_SERVER_URL") or "https://github.com"
+    commit_url = os.environ.get("COMMIT_URL") or f"{server}/{repo}/commits"
     commit_message = os.environ.get("COMMIT_MESSAGE") or "unknown"
     return commit_id, commit_url, commit_message
 
