@@ -24,6 +24,14 @@ import tw.nekomimi.nekogram.utils.HttpClient;
 public class BingTranslatorRaw {
     private static final String PREF_NAME = "bing_translator_config";
     private static final String DEFAULT_HOST = "www.bing.com";
+
+    /** Keeps only the last 2 characters so logs never contain a usable key or token. */
+    private static String mask(String value) {
+        if (value == null || value.isEmpty()) {
+            return String.valueOf(value);
+        }
+        return "***" + (value.length() > 2 ? value.substring(value.length() - 2) : "");
+    }
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/151.0.4129.59";
 
     private final OkHttpClient httpClient = HttpClient.INSTANCE.getInstance();
@@ -47,7 +55,7 @@ public class BingTranslatorRaw {
             fetchConfig();
         }
 
-        FileLog.d("performTranslation parameters - ig: " + ig + ", iid: " + iid + ", key: " + key + ", token: " + token);
+        FileLog.d("performTranslation parameters - ig: " + ig + ", iid: " + iid + ", key: " + mask(key) + ", token: " + mask(token));
 
         return performTranslation(from, to, text);
     }
@@ -191,7 +199,7 @@ public class BingTranslatorRaw {
         tokenTs = prefs.getLong("tokenTs", 0);
         tokenExpiryInterval = prefs.getLong("tokenExpiryInterval", 0);
         if (ig == null) fetchConfig();
-        FileLog.d("loadConfigFromPrefs, ig: " + ig + ", iid: " + iid + ", key: " + key + ", token: " + token + ", tokenTs: " + tokenTs + ", tokenExpiryInterval:" + tokenExpiryInterval);
+        FileLog.d("loadConfigFromPrefs, ig: " + ig + ", iid: " + iid + ", key: " + mask(key) + ", token: " + mask(token) + ", tokenTs: " + tokenTs + ", tokenExpiryInterval:" + tokenExpiryInterval);
     }
 
     private void saveConfigToPrefs() {
@@ -204,6 +212,6 @@ public class BingTranslatorRaw {
         editor.putLong("tokenTs", tokenTs);
         editor.putLong("tokenExpiryInterval", tokenExpiryInterval);
         editor.apply();
-        FileLog.d("saveConfigToPrefs, ig: " + ig + ", iid: " + iid + ", key: " + key + ", token: " + token + ", tokenTs: " + tokenTs + ", tokenExpiryInterval:" + tokenExpiryInterval);
+        FileLog.d("saveConfigToPrefs, ig: " + ig + ", iid: " + iid + ", key: " + mask(key) + ", token: " + mask(token) + ", tokenTs: " + tokenTs + ", tokenExpiryInterval:" + tokenExpiryInterval);
     }
 }

@@ -146,7 +146,7 @@ public final class SettingsBackupHelper {
             if ("nkmrcfg".equals(sp) && isDeviceSpecificPushKey(key)) {
                 continue;
             }
-            if (!includeApiKeys && (key.endsWith("Key") || key.contains("Token") || key.contains("AccountID"))) {
+            if (!includeApiKeys && isSecretSettingKey(key)) {
                 continue;
             }
             if (filter != null && !filter.apply(key)) {
@@ -321,6 +321,26 @@ public final class SettingsBackupHelper {
         });
         builder.setNegativeButton(getString(R.string.Cancel), null);
         builder.show();
+    }
+
+    /**
+     * Whether a preference key holds a credential that must be left out of an export
+     * when the user did not choose to include API keys. Name-based, so new
+     * credentials are covered as long as they follow the existing naming
+     * (…Key, …ApiKey, …Token, …AccountID, …Secret, …Password, …Credential).
+     */
+    static boolean isSecretSettingKey(String key) {
+        if (key == null) {
+            return false;
+        }
+        return key.endsWith("Key")
+                || key.endsWith("Keys")
+                || key.contains("ApiKey")
+                || key.contains("Token")
+                || key.contains("AccountID")
+                || key.contains("Secret")
+                || key.contains("Password")
+                || key.contains("Credential");
     }
 
     private static boolean isDeviceSpecificPushKey(String key) {
