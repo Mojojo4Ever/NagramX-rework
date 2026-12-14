@@ -119,6 +119,12 @@ android {
         buildConfigField 'String', 'APP_HASH', '"' + appHash + '"'
         buildConfigField 'long', 'BUILD_TIMESTAMP', buildTimestamp + 'L'
 
+        // Crash reports go to the Firebase project in google-services.json. Off unless the
+        // builder opts in (CRASHLYTICS_ENABLED=true in local.properties or the environment),
+        // so builds made with someone else's Firebase config never report to it.
+        def crashlyticsEnabled = (properties?.getProperty('CRASHLYTICS_ENABLED') ?: System.getenv('CRASHLYTICS_ENABLED') ?: 'false').toBoolean()
+        buildConfigField 'boolean', 'CRASHLYTICS_ENABLED', crashlyticsEnabled.toString()
+
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'

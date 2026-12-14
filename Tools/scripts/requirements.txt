@@ -1,2 +1,2 @@
-git+https://github.com/risin42/pyrogram
+git+https://github.com/risin42/pyrogram@cc4d112515d1c7c0554759f8e1fb6a307f4840fb
 PyroTgCrypto==1.2.7

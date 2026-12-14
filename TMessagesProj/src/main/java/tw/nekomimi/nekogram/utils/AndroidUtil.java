@@ -352,7 +352,8 @@ public class AndroidUtil {
 
     @SuppressWarnings("ConstantValue")
     public static boolean shouldEnableCrashlytics() {
-        return !BuildConfig.DEBUG
+        return BuildConfig.CRASHLYTICS_ENABLED
+                && !BuildConfig.DEBUG
                 && "nu.gpu.nagram".equals(BuildConfig.APPLICATION_ID)
                 && !NaConfig.INSTANCE.getDisableCrashlyticsCollection().Bool();
     }
