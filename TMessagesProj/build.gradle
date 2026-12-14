@@ -60,7 +60,8 @@ if (nativeTarget == 'SKIP') {
         if (
             task.name.toLowerCase().contains('cmake') ||
             task.name.toLowerCase().contains('jni') ||
-            task.name.toLowerCase().contains('test')
+            // skip instrumented/other test tasks, but keep JVM unit tests runnable
+            (task.name.toLowerCase().contains('test') && !task.name.toLowerCase().contains('unittest'))
         ) {
             task.enabled = false
         }
@@ -203,6 +204,11 @@ android {
     sourceSets.main.jniLibs.srcDirs = ['./jni/']
 
     namespace = 'org.telegram.messenger'
+
+    testOptions {
+        // android.jar stubs return defaults instead of throwing in JVM unit tests
+        unitTests.returnDefaultValues = true
+    }
 }
 
 androidComponents {
@@ -298,4 +304,7 @@ dependencies {
     implementation 'app.nekogram.translator:translator:1.6.1'
 
     compileOnly fileTree('libs')
+
+    // JVM unit tests (src/test)
+    testImplementation 'junit:junit:4.13.2'
 }
