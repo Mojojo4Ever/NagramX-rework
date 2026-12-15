@@ -50,6 +50,8 @@ if (properties != null) {
 }
 
 keystorePwd = keystorePwd ?: System.getenv('KEYSTORE_PASS')
+// Optional path to a release keystore kept outside the repo; defaults to TMessagesProj/release.keystore
+def keystoreFile = properties?.getProperty('KEYSTORE_FILE') ?: System.getenv('KEYSTORE_FILE')
 alias = alias ?: System.getenv('ALIAS_NAME')
 pwd = pwd ?: System.getenv('ALIAS_PASS')
 
@@ -58,6 +60,10 @@ pwd = pwd ?: System.getenv('ALIAS_PASS')
 def hasReleaseSigning = keystorePwd && alias && pwd
 
 def nativeTarget = System.getenv('NATIVE_TARGET') ?: ''
+
+// Crash reports and the R8 mapping upload go to the Firebase project in google-services.json.
+// Off unless the builder opts in (CRASHLYTICS_ENABLED=true in local.properties or the environment).
+def crashlyticsEnabled = (properties?.getProperty('CRASHLYTICS_ENABLED') ?: System.getenv('CRASHLYTICS_ENABLED') ?: 'false').toBoolean()
 
 if (nativeTarget == 'SKIP') {
     tasks.configureEach { task ->
@@ -128,7 +134,6 @@ android {
         // Crash reports go to the Firebase project in google-services.json. Off unless the
         // builder opts in (CRASHLYTICS_ENABLED=true in local.properties or the environment),
         // so builds made with someone else's Firebase config never report to it.
-        def crashlyticsEnabled = (properties?.getProperty('CRASHLYTICS_ENABLED') ?: System.getenv('CRASHLYTICS_ENABLED') ?: 'false').toBoolean()
         buildConfigField 'boolean', 'CRASHLYTICS_ENABLED', crashlyticsEnabled.toString()
 
         externalNativeBuild {
@@ -167,7 +172,7 @@ android {
 
     signingConfigs {
         release {
-            storeFile project.file('release.keystore')
+            storeFile keystoreFile ? file(keystoreFile) : project.file('release.keystore')
             storePassword keystorePwd
             keyAlias alias
             keyPassword pwd
@@ -184,6 +189,9 @@ android {
         }
 
         staging {
+            firebaseCrashlytics {
+                mappingFileUploadEnabled = crashlyticsEnabled
+            }
             debuggable = false
             jniDebuggable = false
             minifyEnabled = true
@@ -195,6 +203,9 @@ android {
         }
 
         release {
+            firebaseCrashlytics {
+                mappingFileUploadEnabled = crashlyticsEnabled
+            }
             debuggable = false
             jniDebuggable = false
             minifyEnabled = true
